@@ -36,6 +36,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent.BreakEvent;
 import tschipp.carryon.CarryOn;
 import tschipp.carryon.common.config.Configs;
+import tschipp.carryon.common.handler.CarryHands;
 import tschipp.carryon.common.handler.PickupGuard;
 import tschipp.carryon.common.handler.PickupHandler;
 import tschipp.carryon.common.handler.RegistrationHandler;
@@ -54,7 +55,7 @@ public class ItemEvents
 			return;
 
 		EntityPlayer player = event.entityPlayer;
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 
 		if (stack == null || stack.getItem() != RegistrationHandler.itemTile || !ItemTile.hasTileData(stack))
 			return;
@@ -146,7 +147,7 @@ public class ItemEvents
 
 		EntityPlayer player = event.player;
 		World world = player.worldObj;
-		ItemStack carried = Hands.getMainhand(player);
+		ItemStack carried = CarryHands.getMainhand(player);
 
 		if (carried == null)
 			return;
@@ -175,7 +176,7 @@ public class ItemEvents
 
 		EntityPlayer player = (EntityPlayer) e;
 		World world = player.worldObj;
-		ItemStack carried = Hands.getMainhand(player);
+		ItemStack carried = CarryHands.getMainhand(player);
 
 		if (carried == null)
 			return;
@@ -200,7 +201,7 @@ public class ItemEvents
 		if (player == null || Configs.Settings.hitWhileCarrying)
 			return;
 
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 		if (stack != null && (stack.getItem() == RegistrationHandler.itemTile || stack.getItem() == RegistrationHandler.itemEntity))
 			event.newSpeed = 0;
 	}
@@ -212,7 +213,7 @@ public class ItemEvents
 		if (player == null || Configs.Settings.hitWhileCarrying)
 			return;
 
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 		if (stack != null && (stack.getItem() == RegistrationHandler.itemTile || stack.getItem() == RegistrationHandler.itemEntity))
 			event.setCanceled(true);
 	}
@@ -224,7 +225,7 @@ public class ItemEvents
 		if (player == null || Configs.Settings.hitWhileCarrying)
 			return;
 
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 		if (stack != null && (stack.getItem() == RegistrationHandler.itemTile || stack.getItem() == RegistrationHandler.itemEntity))
 			event.setCanceled(true);
 	}
@@ -238,14 +239,14 @@ public class ItemEvents
 			return;
 
 		EntityPlayer player = (EntityPlayer) eliving;
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 
 		if (stack == null || (stack.getItem() != RegistrationHandler.itemTile && stack.getItem() != RegistrationHandler.itemEntity))
 			return;
 
 		if (!player.worldObj.isRemote)
 		{
-			Hands.setMainhand(player, null);
+			CarryHands.setMainhand(player, null);
 			EntityItem item = new EntityItem(player.worldObj, player.posX, player.posY, player.posZ, stack);
 			CarryOn.network.sendToAllAround(new CarrySlotPacket(9, player.getEntityId()), new TargetPoint(player.worldObj.provider.dimensionId, player.posX, player.posY, player.posZ, 256));
 			player.worldObj.spawnEntityInWorld(item);
@@ -266,7 +267,7 @@ public class ItemEvents
 		if (!(player instanceof EntityPlayerMP))
 			return;
 
-		ItemStack main = Hands.getMainhand(player);
+		ItemStack main = CarryHands.getMainhand(player);
 		ItemStack off = Hands.getOffhand(player);
 		World world = event.world;
 		BlockPos pos = new BlockPos(event.x, event.y, event.z);
@@ -293,12 +294,14 @@ public class ItemEvents
 
 		CarryOnOverride override = ScriptChecker.inspectBlock(state, world, pos, tag);
 		int overrideHash = override == null ? 0 : override.hashCode();
+		int pickupSlot = CarryHands.getMainhandSlot(player);
+		int carrySlot = pickupSlot >= 0 ? pickupSlot : player.inventory.currentItem;
 
 		try
 		{
-			CarryOn.network.sendToAllAround(new CarrySlotPacket(player.inventory.currentItem, player.getEntityId(), overrideHash), new TargetPoint(world.provider.dimensionId, player.posX, player.posY, player.posZ, 256));
+			CarryOn.network.sendToAllAround(new CarrySlotPacket(carrySlot, player.getEntityId(), overrideHash), new TargetPoint(world.provider.dimensionId, player.posX, player.posY, player.posZ, 256));
 			removeBlockForPickup(world, pos, state, te, false);
-			Hands.setMainhand(player, stack);
+			CarryHands.setMainhand(player, stack);
 			event.useBlock = Result.DENY;
 			event.setCanceled(true);
 		}
@@ -306,9 +309,9 @@ public class ItemEvents
 		{
 			try
 			{
-				CarryOn.network.sendToAllAround(new CarrySlotPacket(player.inventory.currentItem, player.getEntityId(), overrideHash), new TargetPoint(world.provider.dimensionId, player.posX, player.posY, player.posZ, 256));
+				CarryOn.network.sendToAllAround(new CarrySlotPacket(carrySlot, player.getEntityId(), overrideHash), new TargetPoint(world.provider.dimensionId, player.posX, player.posY, player.posZ, 256));
 				removeBlockForPickup(world, pos, state, te, true);
-				Hands.setMainhand(player, stack);
+				CarryHands.setMainhand(player, stack);
 				event.useBlock = Result.DENY;
 				event.setCanceled(true);
 			}

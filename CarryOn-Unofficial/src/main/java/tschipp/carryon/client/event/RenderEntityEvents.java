@@ -3,7 +3,7 @@ package tschipp.carryon.client.event;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.backportapi.hand.Hands;
+import tschipp.carryon.common.handler.CarryHands;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.entity.player.EntityPlayer;
@@ -46,7 +46,7 @@ public class RenderEntityEvents
 		try
 		{
 			EntityPlayer player = event.entityPlayer;
-			ItemStack stack = Hands.getMainhand(player);
+			ItemStack stack = CarryHands.getMainhand(player);
 
 			if (!isCarried(stack))
 				return;

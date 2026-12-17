@@ -11,7 +11,6 @@ import net.backportapi.client.RenderTarget;
 import net.backportapi.state.BlockStates;
 import net.backportapi.util.Chat;
 import net.backportapi.util.Facing;
-import net.backportapi.hand.Hands;
 import net.backportapi.util.Worlds;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockStairs;
@@ -38,6 +37,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 import tschipp.carryon.CarryOn;
 import tschipp.carryon.common.config.Configs;
+import tschipp.carryon.common.handler.CarryHands;
 import tschipp.carryon.common.handler.ItemPlacementSemantics;
 import tschipp.carryon.common.handler.ModelOverridesHandler;
 import tschipp.carryon.common.handler.PlacementPolicy;
@@ -325,7 +325,7 @@ public class ItemTile extends Item
 						}
 					}
 
-					Hands.setMainhand(player, null);
+					CarryHands.setMainhand(player, null);
 					player.getEntityData().removeTag("overrideKey");
 					CarryOn.network.sendToAllAround(new CarrySlotPacket(9, player.getEntityId()), new cpw.mods.fml.common.network.NetworkRegistry.TargetPoint(world.provider.dimensionId, player.posX, player.posY, player.posZ, 256));
 					return true;

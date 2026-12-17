@@ -10,7 +10,7 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import net.backportapi.client.RenderTarget;
 import net.backportapi.client.RenderTargets;
-import net.backportapi.hand.Hands;
+import tschipp.carryon.common.handler.CarryHands;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -97,7 +97,7 @@ public class RenderEvents
 		if (player == null || mc.gameSettings.hideGUI || mc.gameSettings.thirdPersonView != 0)
 			return;
 
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 		if (!isCarried(stack))
 			return;
 
@@ -265,7 +265,7 @@ public class RenderEvents
 		if (player == mc.thePlayer && mc.gameSettings.thirdPersonView == 0)
 			return;
 
-		ItemStack stack = Hands.getMainhand(player);
+		ItemStack stack = CarryHands.getMainhand(player);
 		if (!isCarried(stack))
 			return;
 

@@ -4,7 +4,7 @@ import cpw.mods.fml.common.network.NetworkRegistry.TargetPoint;
 import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import net.backportapi.hand.Hands;
+import tschipp.carryon.common.handler.CarryHands;
 import net.backportapi.util.Worlds;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.Entity;
@@ -150,7 +150,7 @@ public class ItemEntity extends Item
 
 		// 先把数据取走并清空，之后无论被调用多少次都只可能生成一只
 		clearEntityData(stack);
-		Hands.setMainhand(player, null);
+		CarryHands.setMainhand(player, null);
 
 		BlockPos pos = new BlockPos(x, y, z);
 		BlockPos finalPos = Worlds.isReplaceable(world, pos) ? pos : pos.offset(net.minecraft.util.EnumFacing.getFront(side));

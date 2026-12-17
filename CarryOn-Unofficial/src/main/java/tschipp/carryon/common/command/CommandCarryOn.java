@@ -4,7 +4,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import net.backportapi.hand.Hands;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -14,6 +13,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentText;
 import tschipp.carryon.CarryOn;
+import tschipp.carryon.common.handler.CarryHands;
 import tschipp.carryon.common.handler.RegistrationHandler;
 import tschipp.carryon.common.item.ItemEntity;
 import tschipp.carryon.common.item.ItemTile;
@@ -92,7 +92,7 @@ public class CommandCarryOn extends CommandBase
 			return;
 
 		EntityPlayer player = (EntityPlayer) sender;
-		ItemStack main = Hands.getMainhand(player);
+		ItemStack main = CarryHands.getMainhand(player);
 
 		if (main == null)
 		{

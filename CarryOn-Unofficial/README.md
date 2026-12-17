@@ -624,6 +624,10 @@ export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-8.0.492.9-hotspot"
 8. **第一人称没有手臂**：搬起体积小的方块（水晶箱、节点稳定器）时，屏幕右下角不应再出现手臂；
    放下后空手、手持普通物品时手臂都恢复正常（事件只在 `isCarried` 为真时取消）。
 9. **抱起时锁快捷栏**：按上节「实测清单」逐条验证滚轮 / 数字键 / 中键，以及放下后是否解锁。
+10. **生物叠放不复制**：空手潜行+右键搬起羊 A（或任意 Mob），松开潜行后右键羊 B：羊 B 背上只应出现
+    一只羊 A，世界总数 2；反复操作数轮不应变成 3 / 4。搬运期间副手槽应保持空；若日志出现
+    `[CarryOn] stack skipped: live entity with the same UUID already exists`，说明存量重复堆被清理，
+    不应再新增实体。
 
 ---
 
@@ -631,6 +635,32 @@ export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-8.0.492.9-hotspot"
 
 > 版本号按发布批次编号，不严格单调。1.0.4 / 1.0.5 是开发期的内部迭代号，已并入 1.0.1；
 > 当前发布版本为 **1.0.2**（前置仍为 BackportAPI **1.1.0**，与早期回撤的 1.0.2 / 前置 1.2.0 无关）。
+
+### 1.0.2-entitydupe（生物叠放复制修复，未正式发版）
+
+**修复**：抱起羊 A 放到羊 B 身上出现两只叠放的羊 A（总数 3）。根因、证据链见
+[CHANGELOG.md](../CHANGELOG.md) 同条目：Backhand 的一次实体右键会发出两个 `C02(INTERACT)`
+（中间把 `currentItem` 切到副手槽 36），而 CarryOn 原先用 `Hands.getMainhand()`（`getCurrentItem()`
+在副手槽时返回副手物品）做拾取与叠放，导致一次拾取写出主手 + 副手两份同 UUID 搬运堆，
+叠放点击再把两份分别反序列化成两只羊（第 2 只骑在第 1 只背上）。
+
+- 新增 `common/handler/CarryHands`：始终解析真实主手快捷栏槽位 0..8，Backhand 槽位全走反射
+  （`BackhandUtils.getOffhandSlot` / `IBackhandPlayer.getMainhandItem/setMainhandSlot` /
+  `backhand$mainhandSlot` 字段），并把被直接改 `currentItem` 后变旧的记录同步回 Backhand。
+- 全项目主手读写（`RenderEvents`、`RenderEntityEvents`、`ItemEvents`、`CommandCarryOn`、
+  `ItemEntity`、`ItemTile`、`ItemEntityEvents`）由 `Hands.getMainhand/setMainhand` 切到 `CarryHands`；
+  方块拾取的 `CarrySlotPacket` 使用解析出的真实主手槽。
+- `ItemEntityEvents.onEntityRightClick`：入口拒绝 `entity == null || entity.isDead`；拾取分支增加
+  `CarryLock.isCarrying(player)`，第一次拾取后即使再收到同一 tick 的第二个事件也不会重复拾取。
+- `ItemEntityEvents.stackEntityOn`：改为「快照 NBT → `clearEntityData` + 清主手槽 → 生成/挂载」，
+  生成或挂载失败按快照原样放回；若世界里已有存活同 UUID 实体，则消费手里过期堆、不生成并记
+  `[CarryOn] stack skipped` 警告日志（自愈旧版遗留的重复堆，避免继续复制）。
+- `PickupHandler.canPlayerPickUpEntity`：拒绝 null / `isDead` 目标。
+- 前置 BackportAPI 1.1.0 未改动；`@Mod.version` / `mcmod.info` 仍为 1.0.2，交付 jar 带后缀：
+  `CarryOn-Unoffcial-1.0.2-entitydupe.jar`。**升级时删除/禁用 mods 目录里的旧 CarryOn jar**。
+- 验证：`build.sh 1.0.2-entitydupe` 全链路通过（47 个 java 文件，class major 52）；
+  `verify.sh` 与 hotbarlock 基线同为 7 条方法 + 2 条字段、零新增未映射引用；
+  `tests/run_tests.sh` 113983 条断言 0 失败。游戏内实测仍需在本机完成。
 
 ### 1.0.2-hotbarlock（快捷栏锁定热修，未正式发版）
 

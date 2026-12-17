@@ -1,5 +1,50 @@
 # 更新日志
 
+## 1.0.2-entitydupe（生物叠放复制修复，未正式发版）
+
+**反馈**：抱起羊 A 后放到羊 B 身上，羊 B 上方出现两只叠放的羊，总数为 3。
+
+**根因**：Backhand 1.9.0 覆写了 `Minecraft.rightClickMouse`，右键实体时按主手/副手各调用一次
+`func_78768_b`（`interactWithEntitySendPacket` → 发 `C02PacketUseEntity(INTERACT)` 并返回客户端
+`interactWith` 的结果）。客户端 `interactWith` 对羊与 CarryOn 物品都返回 false（CarryOn 事件处理器
+只在 `EntityPlayerMP` 上工作），于是**一次右键先后发出两个 `C02(INTERACT)`**；两次之间
+`BackhandUtils.useOffhandItem` 把客户端 `currentItem` 切到 Backhand 追加的副手槽（36）并同步
+`C09PacketHeldItemChange`。
+
+CarryOn 原逻辑用 `Hands.getMainhand()`（即 `player.getHeldItem()` → Backhand 的
+`InventoryPlayer.getCurrentItem()`）：`currentItem == 副手槽` 时它返回的是**副手物品**，
+`Hands.setMainhand()` 也会按 `currentItem` 写进副手槽。
+
+1. **拾取点击**：第 1 个 C02 在潜行且双手为空时拾取羊 A，把搬运堆 `S` 放进主手槽 k 并 `setDead`；
+   第 2 个 C02 时服务端 `currentItem=36`，`main` 读到副手（空）、`off` 空、玩家仍在潜行，
+   且 `canPlayerPickUpEntity` 不检查 `isDead` → 对已死亡的羊 A 再次 `storeEntityData`，生成第二份
+   同 UUID 的搬运堆 `S2`，又被 `setMainhand()` 写进**副手槽**。一次拾取得到两份相同 NBT 的搬运堆。
+2. **叠放点击**：第 1 个 C02 用主手 `S` 调 `stackEntityOn`，生成羊副本 ① 并挂到羊 B 上；随后 C09(36)，
+   第 2 个 C02 的 `main` 读到副手槽的 `S2`，叠放分支不检查副手、`stackEntityOn` 也没有同 UUID
+   存活实体去重（`placeFromItem` 的 `removeStaleCopy` 只有地面放置路径有）→ 再次反序列化同一份 NBT
+   生成羊副本 ②，此时 `getTopPassenger()` 已变成副本 ①，副本 ② 便骑到副本 ① 上。
+   结果：羊 B + 两只同 UUID 的羊 A 副本叠放 = 3。
+
+**证据**：运行实例存档 `r.-1.-1.mca` 中 `(-338.5, 64/64.975/65.95, -58.5)` 为三级 `Riding` 链
+（顶层与中层 Sheep 除 Pos.y 外所有字段逐项相同、同 UUID `f0b978d1…`，底层为羊 B `fc526725…`）；
+运行中 JVM 堆转储里服务端世界该处为 `eid 41425` / `eid 41426`（连续 ID、`ticksExisted` 同为 36、
+UUID 相同）`41426 → 41425 → 40210(羊 B)`，客户端世界同 eid 链；服务端玩家 `currentItem=4`、
+`backhand$mainhandSlot=4`、副手槽 36 与主手槽 4 均已在复制后被消费为空。
+
+**改动**（均在 `CarryOn-Unofficial/`，前置与版本号不变）：
+
+| 文件 | 内容 |
+|---|---|
+| `common/handler/CarryHands`（新） | 始终解析真正的主手快捷栏槽位 0..8：Backhand 下按 `getOffhandSlot`/`backhand$mainhandSlot` 反射区分，并把被 `HotbarLockServer` 等直接改 `currentItem` 后变旧的槽位同步回 Backhand；读写按槽位进行，不再经过带副手重定向的 `getCurrentItem()` |
+| `common/event/ItemEntityEvents` | `onEntityRightClick` 拒绝空/已死目标；拾取分支增加 `CarryLock.isCarrying` 防重入并把堆写入真实主手槽；`stackEntityOn` 改为事务式：快照 NBT → 先 `clearEntityData` + 清主手 → 生成/挂载，生成或挂载失败按快照回滚；新增存活同 UUID 实体检查，命中时消费过期堆并记 `[CarryOn] stack skipped` 日志 |
+| `common/handler/PickupHandler` | `canPlayerPickUpEntity` 拒绝 null / `isDead` 目标 |
+| `client/event/RenderEvents`、`RenderEntityEvents`、`common/event/ItemEvents`、`CommandCarryOn`、`ItemEntity`、`ItemTile` | 主手读写统一切到 `CarryHands`；方块拾取包里的 `CarrySlotPacket.slot` 改用解析出的真实主手槽 |
+
+**验证**：`build.sh 1.0.2-entitydupe` 编译 + 重混淆通过（47 个源文件，class major 52）；
+`verify.sh` 与 1.0.2-hotbarlock 基线完全一致（7 条方法、2 条字段，零新增未映射引用）；
+`tests/run_tests.sh` 113983 条断言 0 失败。交付 `CarryOn-Unoffcial-1.0.2-entitydupe.jar`，
+前置 BackportAPI 1.1.0 未改动；**升级时删/禁用 mods 里的旧 CarryOn jar**。游戏内实测仍待本机完成。
+
 ## 1.0.2-hotbarlock（快捷栏锁定热修，未正式发版）
 
 **反馈**：抱起生物后可以切换快捷栏，切走后手上的生物消失、也放不下来。

@@ -72,6 +72,9 @@ public class PickupHandler
 
 	public static boolean canPlayerPickUpEntity(EntityPlayer player, Entity toPickUp)
 	{
+		if (player == null || toPickUp == null || toPickUp.isDead)
+			return false;
+
 		BlockPos pos = new BlockPos(toPickUp.posX, toPickUp.posY, toPickUp.posZ);
 
 		if (toPickUp instanceof EntityPlayer)

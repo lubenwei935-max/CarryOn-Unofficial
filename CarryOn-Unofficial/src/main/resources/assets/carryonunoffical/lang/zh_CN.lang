@@ -1,0 +1,10 @@
+carryonunoffical.category.settings=设置
+carryonunoffical.category.whitelist=白名单
+carryonunoffical.category.blacklist=黑名单
+carryonunoffical.category.modeloverrides=模型覆盖（高级）
+carryonunoffical.command.carryon.clear.one=已清除 %s 个物品！
+carryonunoffical.command.carryon.clear.many=已清除 %s 个物品！
+carryonunoffical.command.carryon.not_carrying=当前没有搬运任何物品
+carryonunoffical.command.carryon.player_only=此命令只能由玩家执行
+carryonunoffical.command.carryon.debug.entity=实体：%s
+carryonunoffical.command.carryon.debug.entity_name=生物名称：%s

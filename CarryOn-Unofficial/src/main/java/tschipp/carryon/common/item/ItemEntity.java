@@ -70,9 +70,101 @@ public class ItemEntity extends Item
 	public String getItemStackDisplayName(ItemStack stack)
 	{
 		if (hasEntityData(stack))
-			return StatCollector.translateToLocal(getEntityName(stack));
+			return getEntityDisplayName(stack);
 
 		return "";
+	}
+
+	/**
+	 * 被搬生物的本地化显示名（与原版 {@code Entity.getCommandSenderName()} 同一套规则）：
+	 * <ol>
+	 *   <li>名牌自定义名（NBT {@code CustomName}）优先，玩家起的名字原样显示、不参与翻译；</li>
+	 *   <li>按实体注册名查 {@code entity.<注册名>.name}；马属按 {@code Type} 区分
+	 *       马/驴/骡/僵尸马/骷髅马，已驯服豹猫（Ozelot）对应猫；</li>
+	 *   <li>当前语言缺译时回退英文：客户端 {@link StatCollector} 的语言表按
+	 *       {@code [en_US, 当前语言]} 合并，{@code translateToLocal} 本身即先当前语言后英文；
+	 *       查不到时再查 {@code translateToFallback}（vanilla {@code en_US.lang} 表）；</li>
+	 *   <li>所有语言都没有该键时退回实体类型名本身，绝不把 {@code entity.xxx.name} 裸键显示出来。</li>
+	 * </ol>
+	 * 直接读 NBT，不实例化 {@code Entity}：本方法每帧都会被快捷栏名称提示调用，
+	 * 实例化会频繁触发构造与 {@code readFromNBT}，且在无 {@code World} 的场景不安全。
+	 */
+	public static String getEntityDisplayName(ItemStack stack)
+	{
+		String entityName = getEntityName(stack);
+		NBTTagCompound data = getEntityData(stack);
+
+		if (data != null)
+		{
+			String customName = data.getString("CustomName");
+			if (customName != null && !customName.isEmpty())
+				return customName;
+		}
+
+		String specificKey = getSpecialEntityLangKey(entityName, data);
+		if (specificKey != null)
+		{
+			String specific = translateOrNull(specificKey);
+			if (specific != null)
+				return specific;
+		}
+
+		if (entityName != null && !entityName.isEmpty())
+		{
+			String translated = translateOrNull("entity." + entityName + ".name");
+			return translated != null ? translated : entityName;
+		}
+
+		String generic = translateOrNull("entity.generic.name");
+		return generic != null ? generic : "";
+	}
+
+	/** 少数原版实体的 {@code getCommandSenderName()} 不走通用 {@code entity.<名>.name}，这里按 NBT 对齐。 */
+	private static String getSpecialEntityLangKey(String entityName, NBTTagCompound data)
+	{
+		if (data == null || entityName == null)
+			return null;
+
+		if ("EntityHorse".equals(entityName))
+		{
+			switch (data.getInteger("Type"))
+			{
+				case 0: return "entity.horse.name";
+				case 1: return "entity.donkey.name";
+				case 2: return "entity.mule.name";
+				case 3: return "entity.zombiehorse.name";
+				case 4: return "entity.skeletonhorse.name";
+				default: return null;
+			}
+		}
+
+		if ("Ozelot".equals(entityName))
+		{
+			boolean tamed = (!data.getString("OwnerUUID").isEmpty()) || (!data.getString("Owner").isEmpty());
+			if (tamed)
+				return "entity.Cat.name";
+		}
+
+		return null;
+	}
+
+	private static String translateOrNull(String key)
+	{
+		String local = StatCollector.translateToLocal(key);
+		if (isTranslated(key, local))
+			return local;
+
+		String fallback = StatCollector.translateToFallback(key);
+		if (isTranslated(key, fallback))
+			return fallback;
+
+		return null;
+	}
+
+	/** StatCollector 查不到键时会原样回显 key，视为未翻译。 */
+	private static boolean isTranslated(String key, String value)
+	{
+		return value != null && !value.isEmpty() && !value.equals(key);
 	}
 
 	public static boolean hasEntityData(ItemStack stack)

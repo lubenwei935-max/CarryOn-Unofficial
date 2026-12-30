@@ -21,7 +21,7 @@ export MSYS2_ARG_CONV_EXCL='*'
 ROOT_WIN="$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)"
 cd "$ROOT_WIN"
 
-VERSION="1.0.2"
+VERSION="1.0.3"
 SKIP_REOBF=0
 for arg in "$@"; do
   case "$arg" in

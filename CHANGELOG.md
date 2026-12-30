@@ -1,5 +1,32 @@
 # 更新日志
 
+## 1.0.3（生物搬运名称与提示本地化）
+
+`@Mod.version`、`mcmod.info` 与 `build.sh` 默认版本号已由 1.0.2 改为 **1.0.3**，前置 BackportAPI 1.1.0 不变。
+正式产物：`CarryOn-Unofficial/build/carryon-1.0.3.jar` 与 `CarryOn-Unoffcial-1.0.3.jar`。
+
+## 1.0.2-lang（生物搬运名称与提示本地化，已并入 1.0.3）
+
+**反馈**：抱起生物时，快捷栏/物品栏显示的生物名称是英文原名（`Sheep` 等），相关命令提示为硬编码英文。
+
+**根因**：`ItemEntity.getItemStackDisplayName` 把 `EntityList` 原始注册名（如 `"Sheep"`）直接传给
+`StatCollector.translateToLocal`，而原版/模组生物的翻译键是 `entity.Sheep.name`（或马属细分键、驯服豹猫的
+`entity.Cat.name`），查不到键时 `StatCollector` 原样回显英文注册名；`CustomName` 名牌名也未被读取。
+`CommandCarryOn` 的 `clear` / `debug` 提示同样硬编码英文，`debug` 的 `Entity Name` 打印原始注册名。
+
+**改动**（仅 `CarryOn-Unofficial/` 本体，前置 BackportAPI 1.1.0 与版本号 1.0.2 不变，兼容已有 1.0.2 搬运 NBT）：
+
+| 文件 | 内容 |
+|---|---|
+| `common/item/ItemEntity` | `getItemStackDisplayName` 改调 `getEntityDisplayName`（纯 NBT 读取，不实例化实体）：名牌 `CustomName` 优先且原样保留 → 细分键（`EntityHorse` 按 `Type` 取 `entity.horse/donkey/mule/zombiehorse/skeletonhorse.name`；驯服 `Ozelot` 取 `entity.Cat.name`）→ 通用 `entity.<注册名>.name`；当前语言缺失时经客户端 `StatCollector`（`en_US` 合并表）与 `translateToFallback`（vanilla `en_US` 表）回退英文；所有语言都无键时退回实体类型名，不显示 `entity.xxx.name` 裸键。`getEntityName` 仍返回原始注册名供放置/重建实体使用，功能不变 |
+| `common/command/CommandCarryOn` | `clear` 成功提示、`debug` 未搬运提示、玩家专属报错改为 `ChatComponentTranslation`（仅用 1.7.10 支持的 `%s` 占位符），英文文案与原输出逐字一致；`debug` 的 `Entity Name` 改用本地化显示名（日志仍记原始注册名） |
+| `assets/carryonunoffical/lang/en_US.lang`、`zh_CN.lang` | 补齐上述提示键的英文与简体中文翻译；其他未提供的语言自动回退到 `en_US.lang` |
+
+**验证**：`build.sh 1.0.2-lang`（47 源文件、class major 52）通过；重混淆字节码核对新增 MC 引用仅
+`StatCollector.func_150826_b` 与 `ChatComponentTranslation.<init>`；`tests/run_tests.sh` 全过（含跨模组抽样 `failures=0`）；
+真实类加载冒烟 19 项断言全过（zh_CN 翻译、CustomName 优先、驴缺 zh_CN 时回退 `Donkey`、仅英文键的模组生物回退英文、fr_FR 回退英文提示）。
+产物：`build/carryon-1.0.2-lang.jar` 与 `build/CarryOn-Unoffcial-1.0.2-lang.jar`（未自动替换游戏 mods 目录中的 jar）。
+
 ## 1.0.2-entitydupe（生物叠放复制修复，未正式发版）
 
 **反馈**：抱起羊 A 后放到羊 B 身上，羊 B 上方出现两只叠放的羊，总数为 3。

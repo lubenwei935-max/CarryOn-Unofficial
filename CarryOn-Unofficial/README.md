@@ -4,7 +4,7 @@
 移植：基于 **BackportAPI**（提供 BlockPos / IBlockState / EnumHand / GlStateManager / Capability / @Config）
 
 - **modid**: `carryonunoffical`
-- **版本**: 1.0.2
+- **版本**: 1.0.3
 - **MC**: 1.7.10
 - **硬前置**: Forge 1.7.10 + **BackportAPI**
 - **软前置**: Backhand（提供副手，可选）
@@ -553,8 +553,8 @@ java.lang.NoSuchMethodError: 'int net.minecraft.item.ItemStack.getItemDamage()'
 `verify.sh` 会在构建后静态扫描整个 jar，列出所有未被改写的原版方法/字段引用：
 
 ```bash
-./build.sh 1.0.2
-./verify.sh build/carryon-1.0.2.jar
+./build.sh 1.0.3
+./verify.sh build/carryon-1.0.3.jar
 ```
 
 期望输出只有上面那 7 条（3 个 Forge 方法 + 4 个 Object 方法）。
@@ -597,8 +597,8 @@ MD: net/minecraft/block/Block/hasTileEntity ()Z  net/minecraft/block/Block/func_
 
 ```bash
 export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-8.0.492.9-hotspot"
-./build.sh 1.0.2
-# 产物: build/carryon-1.0.2.jar
+./build.sh 1.0.3
+# 产物: build/carryon-1.0.3.jar
 ```
 
 依赖 `deps/backportapi-1.1.0.jar`（编译期）。运行期需要 mods 目录里同时存在 BackportAPI 1.1.0。
@@ -634,7 +634,14 @@ export JAVA_HOME="C:/Program Files/Eclipse Adoptium/jdk-8.0.492.9-hotspot"
 ## 变更记录
 
 > 版本号按发布批次编号，不严格单调。1.0.4 / 1.0.5 是开发期的内部迭代号，已并入 1.0.1；
-> 当前发布版本为 **1.0.2**（前置仍为 BackportAPI **1.1.0**，与早期回撤的 1.0.2 / 前置 1.2.0 无关）。
+> 当前发布版本为 **1.0.3**（前置仍为 BackportAPI **1.1.0**，与早期回撤的 1.0.2 / 前置 1.2.0 无关）。
+
+### 1.0.3
+
+- 正式发布生物搬运名称与提示本地化（原 `1.0.2-lang` 改动）：生物显示名跟随当前语言并在缺键时回退英文，名牌 `CustomName` 优先，`CommandCarryOn` 相关提示改为可翻译文本并附 `en_US` / `zh_CN` 语言文件。
+- `@Mod.version`、`mcmod.info` 与默认构建版本号统一改为 **1.0.3**；前置 BackportAPI 1.1.0 与搬运 NBT 格式不变。
+
+### 1.0.2-lang（已并入 1.0.3）
 
 ### 1.0.2-entitydupe（生物叠放复制修复，未正式发版）
 

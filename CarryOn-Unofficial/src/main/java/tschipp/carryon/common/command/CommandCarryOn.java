@@ -12,6 +12,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.ChatComponentTranslation;
 import tschipp.carryon.CarryOn;
 import tschipp.carryon.common.handler.CarryHands;
 import tschipp.carryon.common.handler.RegistrationHandler;
@@ -72,7 +73,7 @@ public class CommandCarryOn extends CommandBase
 	private void clear(ICommandSender sender) throws CommandException
 	{
 		if (!(sender instanceof EntityPlayer))
-			throw new WrongUsageException("This command must be run by a player");
+			throw new WrongUsageException("carryonunoffical.command.carryon.player_only");
 
 		EntityPlayer player = (EntityPlayer) sender;
 
@@ -83,7 +84,9 @@ public class CommandCarryOn extends CommandBase
 
 		CarryOn.network.sendTo(new CarrySlotPacket(9, player.getEntityId()), (EntityPlayerMP) player);
 
-		sender.addChatMessage(new ChatComponentText("Cleared " + cleared + (cleared == 1 ? " Item!" : " Items!")));
+		// 注意：1.7.10 的 ChatComponentTranslation 只支持 %s，不支持 %d（会抛格式异常后回显裸键）。
+		String key = cleared == 1 ? "carryonunoffical.command.carryon.clear.one" : "carryonunoffical.command.carryon.clear.many";
+		sender.addChatMessage(new ChatComponentTranslation(key, String.valueOf(cleared)));
 	}
 
 	private void debug(ICommandSender sender)
@@ -96,7 +99,7 @@ public class CommandCarryOn extends CommandBase
 
 		if (main == null)
 		{
-			sender.addChatMessage(new ChatComponentText("Not carrying anything"));
+			sender.addChatMessage(new ChatComponentTranslation("carryonunoffical.command.carryon.not_carrying"));
 			return;
 		}
 
@@ -121,9 +124,10 @@ public class CommandCarryOn extends CommandBase
 		{
 			String entity = String.valueOf(ItemEntity.getEntity(main, player.worldObj));
 			String name = String.valueOf(ItemEntity.getEntityName(main));
+			String displayName = ItemEntity.getEntityDisplayName(main);
 
-			sender.addChatMessage(new ChatComponentText("Entity: " + entity));
-			sender.addChatMessage(new ChatComponentText("Entity Name: " + name));
+			sender.addChatMessage(new ChatComponentTranslation("carryonunoffical.command.carryon.debug.entity", entity));
+			sender.addChatMessage(new ChatComponentTranslation("carryonunoffical.command.carryon.debug.entity_name", displayName));
 
 			CarryOn.LOGGER.info("Entity: " + entity);
 			CarryOn.LOGGER.info("Entity Name: " + name);

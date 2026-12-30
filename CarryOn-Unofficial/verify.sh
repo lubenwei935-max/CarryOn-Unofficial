@@ -16,7 +16,7 @@
 #      isCreatureType / canRenderInPass；它们不在原版 jar 里，mcp2srg.srg 也没有对应映射）
 set -euo pipefail
 
-JAR="${1:-build/carryon-1.0.2.jar}"
+JAR="${1:-build/carryon-1.0.3.jar}"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
